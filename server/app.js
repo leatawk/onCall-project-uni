@@ -1,0 +1,27 @@
+// Builds the Express application (middleware + routes). No network listening
+// here, so the app can be imported by tests without opening a port.
+import express from 'express';
+import helmet from 'helmet';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import { env } from './config/env.js';
+import apiRoutes from './routes/index.js';
+import { apiLimiter } from './middleware/rateLimit.middleware.js';
+import { notFound, errorHandler } from './middleware/error.middleware.js';
+
+export function createApp() {
+  const app = express();
+
+  app.set('trust proxy', 'loopback'); // the Vite dev proxy forwards requests from localhost
+  app.use(helmet());
+  app.use(cors({ origin: env.clientOrigin, credentials: true }));
+  app.use(express.json({ limit: '100kb' }));
+  app.use(cookieParser());
+
+  app.use('/api', apiLimiter, apiRoutes);
+
+  app.use(notFound);
+  app.use(errorHandler);
+
+  return app;
+}
